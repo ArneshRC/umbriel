@@ -192,11 +192,16 @@ namespace umbriel {
       workspace->activateMovedFocusColumn();
       workspace->markArrange(true);
       break;
+    case FocusReason::Refocus:
+      // A workspace or output switch, the overview closing, or a panel letting go hands focus back to the window that
+      // had it. With snap_to_columns off the strip stays where it was left, so only the focus bookkeeping runs.
+      workspace->activateRefocusedColumn();
+      workspace->markArrange(true);
+      break;
     case FocusReason::MinimizeHandoff:
     case FocusReason::PointerHover:
     case FocusReason::DragDrop:
     case FocusReason::Startup:
-    case FocusReason::Refocus:
     case FocusReason::XdgActivation:
     case FocusReason::ForeignActivation:
       workspace->activateFocusedColumn();

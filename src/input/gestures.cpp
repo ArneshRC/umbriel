@@ -662,7 +662,7 @@ namespace umbriel {
         m_scrollStart - m_scrollTracker.projectedEndPos() * m_scrollScale, m_scrollLow, m_scrollHigh, limit
     );
 
-    if (!workspace->layoutConfig().scrolling.snapAfterPan) {
+    if (!workspace->layoutConfig().scrolling.snapToColumns) {
       // The strip rests where the pan coasts to, inside its range, and focus stays where it was.
       scrolling->setScroll(std::clamp(projected, m_scrollLow, m_scrollHigh));
       workspace->markArrange(true);

@@ -3942,6 +3942,15 @@ namespace umbriel {
       }
       return;
     }
+    if (!workspace->layoutConfig().scrolling.snapToColumns) {
+      // The preview rests where the pan coasts to, inside its range, and focus stays where it was.
+      scrolling->setScroll(std::clamp(projected, 0.0, maximum));
+      workspace->markArrange(true);
+      if (m_dragCard != nullptr) {
+        refreshDragTarget();
+      }
+      return;
+    }
     double bestDistance = std::numeric_limits<double>::max();
     double bestPosition = std::clamp(projected, 0.0, maximum);
     int bestColumn = -1;

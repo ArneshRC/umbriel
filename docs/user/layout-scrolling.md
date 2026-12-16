@@ -16,7 +16,7 @@ center_focused = "never"
 center_on_overview_select = false
 reveal_on_click = true
 reveal_on_focus_move = true
-snap_after_pan = true
+snap_to_columns = true
 scroll_step = 60
 ```
 
@@ -28,7 +28,7 @@ scroll_step = 60
 | `center_on_overview_select` | `false`   | Center the column picked in the overview on close, like `column-center`, whatever `center_focused` says.                                                      |
 | `reveal_on_click`           | `true`    | Scroll a partly visible column fully into view when a click or tap focuses it. See [Clicking a partly visible column](#clicking-a-partly-visible-column).     |
 | `reveal_on_focus_move` | `true` | Scroll a hidden or partly visible column into view when a focus action, or a neighbour closing, focuses it. See [Keeping the strip still](#keeping-the-strip-still). |
-| `snap_after_pan` | `true` | Settle a strip swipe or `layout-scroll-drag` on the nearest column's resting place and focus that column. See [Keeping the strip still](#keeping-the-strip-still). |
+| `snap_to_columns` | `true` | Settle the strip on a column by itself: after a strip swipe, `layout-scroll-drag`, or an overview pan, and when focus returns to the workspace. See [Keeping the strip still](#keeping-the-strip-still). |
 | `scroll_step`               | `60`      | Logical pixels the strip moves per `layout-scroll-*` action, 1 to 1000. Global only. Scrolling inside applications is unaffected.                             |
 
 ## Horizontal and vertical scrolling
@@ -69,7 +69,7 @@ Three keys decide whether focus moves the strip. Each defaults to `true`; turned
 
 - With `reveal_on_click = false`, clicking or tapping a column that is only partly on screen focuses it without moving the strip, so two columns that share the viewport unevenly can trade focus while both stay where they are.
 - With `reveal_on_focus_move = false`, focus actions such as `window-focus-left`, and the neighbour that takes focus when a window closes, focus a column without revealing it, even one that is entirely off screen.
-- With `snap_after_pan = false`, a strip swipe or `layout-scroll-drag` rests where it coasts to instead of settling on a column, and focus stays where it was.
+- With `snap_to_columns = false`, a strip swipe, `layout-scroll-drag`, or a pan of a workspace preview in the overview rests where it coasts to instead of settling on a column, and focus stays where it was. Focus coming back to the workspace leaves the strip where it rests too: switching workspaces or outputs, closing the overview, or a panel such as a launcher letting go.
 
 Opening windows, activation, and resizing or moving the focused column still reveal it. A column already fully on screen never moves the strip. To switch all three together from a keybind, set them with [runtime overrides](configuration.md#runtime-overrides) from a script and clear them with `umbriel config unset`.
 

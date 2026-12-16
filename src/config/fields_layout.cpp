@@ -204,7 +204,7 @@ namespace umbriel {
             boolean("center_on_overview_select", &Scrolling::centerOnOverviewSelect),
             boolean("reveal_on_click", &Scrolling::revealOnClick),
             boolean("reveal_on_focus_move", &Scrolling::revealOnFocusMove),
-            boolean("snap_after_pan", &Scrolling::snapAfterPan),
+            boolean("snap_to_columns", &Scrolling::snapToColumns),
         };
         if constexpr (std::is_same_v<L, Config::Layout>) {
           fields.push_back(integer("scroll_step", 1, 1000, &Scrolling::scrollStep));

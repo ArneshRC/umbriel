@@ -1521,22 +1521,22 @@ UMBRIEL_TEST(stillStripKeysLoad) {
   file.write("[layout.scrolling]\ncenter_focused = \"never\"\n");
   CHECK(store.reload().success);
   CHECK(store.config().layout.scrolling.revealOnFocusMove);
-  CHECK(store.config().layout.scrolling.snapAfterPan);
+  CHECK(store.config().layout.scrolling.snapToColumns);
 
   file.write(R"([layout.scrolling]
 reveal_on_focus_move = false
-snap_after_pan = false
+snap_to_columns = false
 
 [[workspace]]
 name = "dev"
 
 [workspace.layout.scrolling]
-snap_after_pan = true
+snap_to_columns = true
 )");
   CHECK(store.reload().success);
   CHECK(!store.config().layout.scrolling.revealOnFocusMove);
-  CHECK(!store.config().layout.scrolling.snapAfterPan);
-  CHECK(store.config().workspaceRules[0].layout.scrolling.snapAfterPan == true);
+  CHECK(!store.config().layout.scrolling.snapToColumns);
+  CHECK(store.config().workspaceRules[0].layout.scrolling.snapToColumns == true);
   CHECK(!store.config().workspaceRules[0].layout.scrolling.revealOnFocusMove.has_value());
 }
 

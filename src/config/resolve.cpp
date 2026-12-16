@@ -109,8 +109,8 @@ namespace umbriel {
       if (overrides.scrolling.revealOnFocusMove) {
         resolved.scrolling.revealOnFocusMove = *overrides.scrolling.revealOnFocusMove;
       }
-      if (overrides.scrolling.snapAfterPan) {
-        resolved.scrolling.snapAfterPan = *overrides.scrolling.snapAfterPan;
+      if (overrides.scrolling.snapToColumns) {
+        resolved.scrolling.snapToColumns = *overrides.scrolling.snapToColumns;
       }
       if (overrides.dwindle.preserveSplit) {
         resolved.dwindle.preserveSplit = *overrides.dwindle.preserveSplit;
@@ -714,7 +714,7 @@ namespace umbriel {
     resolved.scrolling.centerOnOverviewSelect = config.layout.scrolling.centerOnOverviewSelect;
     resolved.scrolling.revealOnClick = config.layout.scrolling.revealOnClick;
     resolved.scrolling.revealOnFocusMove = config.layout.scrolling.revealOnFocusMove;
-    resolved.scrolling.snapAfterPan = config.layout.scrolling.snapAfterPan;
+    resolved.scrolling.snapToColumns = config.layout.scrolling.snapToColumns;
     resolved.dwindle.preserveSplit = config.layout.dwindle.preserveSplit;
     resolved.dwindle.newTowardCursor = config.layout.dwindle.newTowardCursor;
     resolved.master.defaultWidthFraction = config.layout.master.defaultWidthFraction;

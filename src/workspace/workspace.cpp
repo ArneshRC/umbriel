@@ -3332,6 +3332,8 @@ namespace umbriel {
 
   void Workspace::activateClickedColumn() { activateFocusedColumnRevealing(m_layoutConfig.scrolling.revealOnClick); }
 
+  void Workspace::activateRefocusedColumn() { activateFocusedColumnRevealing(m_layoutConfig.scrolling.snapToColumns); }
+
   void Workspace::activateMovedFocusColumn() {
     activateFocusedColumnRevealing(m_layoutConfig.scrolling.revealOnFocusMove);
   }

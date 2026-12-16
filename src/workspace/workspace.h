@@ -352,6 +352,9 @@ namespace umbriel {
     // activateFocusedColumn for a directional focus move, which leaves the strip in place when reveal_on_focus_move is
     // off.
     void activateMovedFocusColumn();
+    // activateFocusedColumn when focus returns to this workspace's window (a workspace or output switch, the overview
+    // closing, a panel letting go), which leaves the strip in place when snap_to_columns is off.
+    void activateRefocusedColumn();
     // Re-applies the centering policy after the focused column's extent changed, instead of only fitting it.
     void reevaluateFocusedColumn();
     void revealMovedFocusedColumn(int previousColumn);

@@ -107,7 +107,7 @@ Later values replace earlier ones. Strut edges are resolved independently, so a 
 | `layout.scrolling.center_on_overview_select` | Center the column picked in the overview.                                                                                                                      |
 | `layout.scrolling.reveal_on_click`           | Scroll a partly visible column into view when it is clicked.                                                                                                   |
 | `layout.scrolling.reveal_on_focus_move` | Scroll a column into view when a focus action focuses it. |
-| `layout.scrolling.snap_after_pan` | Settle a strip pan on a column and focus it. |
+| `layout.scrolling.snap_to_columns` | Settle the strip on a column after a pan and when focus returns to the workspace. |
 | `layout.master.position`                     | Place the master area left, right, or center.                                                                                                                  |
 | `layout.master.default_width_fraction`       | Set the master-area fraction.                                                                                                                                  |
 | `layout.master.new_on_top`                   | Place new stack windows at the top or bottom.                                                                                                                  |

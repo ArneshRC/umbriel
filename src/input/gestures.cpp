@@ -366,6 +366,8 @@ namespace umbriel {
       m_state = State::Pending;
       m_accumX = 0;
       m_accumY = 0;
+      m_fingerX = 0;
+      m_fingerY = 0;
       m_output = nullptr;
       return;
     }
@@ -377,6 +379,11 @@ namespace umbriel {
 
   void Gestures::handleSwipeUpdate(void* data) {
     auto* event = static_cast<wlr_pointer_swipe_update_event*>(data);
+    // The travel the compositor acts on, scaled per finger axis by swipe_factor. A forwarded swipe passes the device's
+    // own deltas on.
+    const auto& factor = config().input.touchpad.gestures.swipeFactor;
+    const double dx = event->dx * (factor ? factor->horizontal.value_or(1.0) : 1.0);
+    const double dy = event->dy * (factor ? factor->vertical.value_or(1.0) : 1.0);
     m_server->notifyInputActivity();
     if (m_server->sessionLocked()) {
       silentCancel();
@@ -394,14 +401,16 @@ namespace umbriel {
       return;
 
     case State::Pending: {
-      m_accumX += event->dx;
-      m_accumY += event->dy;
-      const double maxAccum = std::max(std::abs(m_accumX), std::abs(m_accumY));
-      if (maxAccum < GesturePhysics::kAxisLock) {
+      m_accumX += dx;
+      m_accumY += dy;
+      m_fingerX += event->dx;
+      m_fingerY += event->dy;
+      // Finger travel, so the direction locks after the same movement at any swipe_factor.
+      if (std::max(std::abs(m_fingerX), std::abs(m_fingerY)) < GesturePhysics::kAxisLock) {
         return; // Not enough travel to decide axis.
       }
       const SwipeSlots& slots = *swipeSlots(config().input.touchpad.gestures, m_fingers);
-      const SwipeDirection direction = swipeDirection(m_accumX, m_accumY);
+      const SwipeDirection direction = swipeDirection(m_fingerX, m_fingerY);
       Overview* overview = m_server->overview();
       if (overview != nullptr && overview->active()) {
         if (const auto raise = openOverviewDirection(slots, direction, overview->spread())) {
@@ -445,7 +454,7 @@ namespace umbriel {
       m_output = out;
       m_workspaceAxis = out->workspaceGroup()->workspaceAxis();
       // Ties resolve to the vertical component, as they always have.
-      const bool horizontalTravel = std::abs(m_accumX) > std::abs(m_accumY);
+      const bool horizontalTravel = std::abs(m_fingerX) > std::abs(m_fingerY);
       const bool alongWorkspaceAxis = horizontalTravel == (m_workspaceAxis == WorkspaceAxis::Horizontal);
 
       if (!alongWorkspaceAxis) {
@@ -477,7 +486,7 @@ namespace umbriel {
         m_state = State::Switch;
         // The travel that decided the axis is this gesture's first reading, so the slide moves with the fingers from
         // the frame the lock happens instead of after it.
-        updateSwitch(m_workspaceAxis == WorkspaceAxis::Horizontal ? event->dx : event->dy, event->time_msec);
+        updateSwitch(m_workspaceAxis == WorkspaceAxis::Horizontal ? dx : dy, event->time_msec);
       }
       return;
     }
@@ -485,7 +494,7 @@ namespace umbriel {
     case State::Scroll: {
       // Natural: fingers move against the strip axis → content follows them. Past either edge the strip is
       // rubber-banded rather than clamped; the release resolves the overscroll.
-      updateScroll(m_scrollVertical ? event->dy : event->dx, event->time_msec);
+      updateScroll(m_scrollVertical ? dy : dx, event->time_msec);
       return;
     }
 
@@ -499,7 +508,7 @@ namespace umbriel {
         m_state = State::Idle;
         return;
       }
-      updateSwitch(m_workspaceAxis == WorkspaceAxis::Horizontal ? event->dx : event->dy, event->time_msec);
+      updateSwitch(m_workspaceAxis == WorkspaceAxis::Horizontal ? dx : dy, event->time_msec);
       return;
     }
 
@@ -513,14 +522,12 @@ namespace umbriel {
         m_state = State::Idle;
         return;
       }
-      overview->updateNavigation(
-          -event->dx * m_naturalScrollDirection, -event->dy * m_naturalScrollDirection, event->time_msec
-      );
+      overview->updateNavigation(-dx * m_naturalScrollDirection, -dy * m_naturalScrollDirection, event->time_msec);
       return;
     }
 
     case State::Overview:
-      updateOverview(travelAlong(m_overviewDirection, event->dx, event->dy), event->time_msec);
+      updateOverview(travelAlong(m_overviewDirection, dx, dy), event->time_msec);
       return;
 
     case State::Idle:

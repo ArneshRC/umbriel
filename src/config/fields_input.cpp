@@ -144,9 +144,11 @@ namespace umbriel {
     }
 
     template <typename T>
-    registry::Field<T> scrollFactorField(std::optional<Config::Input::Touchpad::ScrollFactor> T::* member) {
+    registry::Field<T> scrollFactorField(
+        std::optional<Config::Input::Touchpad::ScrollFactor> T::* member, const char* key = "scroll_factor"
+    ) {
       return registry::custom<T>(
-          "scroll_factor", registry::KeyDescription("float_or_table").withRange(0.1, 10.0),
+          key, registry::KeyDescription("float_or_table").withRange(0.1, 10.0),
           [member](const toml::node& node, const std::string& path, T& target, registry::ReadContext& context) {
             if (auto factor = parseScrollFactor(node, path, context)) {
               target.*member = factor;
@@ -297,6 +299,7 @@ namespace umbriel {
       static const Fields<In::Touchpad::Gestures> gestures{
           table("three_finger", &In::Touchpad::Gestures::threeFinger, swipeDirections),
           table("four_finger", &In::Touchpad::Gestures::fourFinger, swipeDirections),
+          scrollFactorField(&In::Touchpad::Gestures::swipeFactor, "swipe_factor"),
       };
 
       static const Fields<In::Keyboard> keyboard{

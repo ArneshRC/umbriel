@@ -117,6 +117,17 @@ Each key is the direction the fingers move, independent of `natural_scroll`. The
 | `"overview_spread"` | Opens the [spread overview](spread-overview.md).                                                                                                                                                                               |
 | `"none"`            | Nothing. When all four directions of a finger count are `"none"`, its swipes go to the focused application.                                                                                                                    |
 
+`swipe_factor`, 0.1 to 10.0 (`1.0` by default), scales how far the content moves for the same finger travel in every three- and four-finger swipe: workspace switching, strip scrolling, opening the overview, and moving around inside it. Swipes forwarded to applications are not scaled. Two-finger scrolling in the overview moves a workspace for 500 units of travel and a swipe for 300, so `swipe_factor = 0.6` matches them. Touchpad swipes arrive with pointer acceleration applied, so a fast swipe still travels further than a two-finger scroll of the same length.
+
+`swipe_factor` also takes a table with per-axis `horizontal` and `vertical` factors, named for the direction the fingers move. An axis left out stays at `1.0`. A workspace switch moves one workspace for 300 units of travel, but the strip scrolls one viewport width for 1200, so the same factor makes the strip feel slower. To make them match, give the strip axis a higher factor than the workspace axis. The direction a swipe locks to is decided from the unscaled finger travel.
+
+```toml
+[input.touchpad.gestures]
+swipe_factor = 0.6
+# or per axis:
+# swipe_factor = { vertical = 0.25, horizontal = 0.6 }
+```
+
 While the overview or the spread is open, a swipe opposite to the direction that opens it closes it. A mode opened another way closes with a swipe opposite to any overview direction.
 
 ## Mouse

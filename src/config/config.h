@@ -1470,6 +1470,9 @@ namespace umbriel {
               .left = SwipeAction::None,
               .right = SwipeAction::None,
           };
+          // Scales the finger travel three- and four-finger swipes act on, per finger axis. Unset axes stay at 1.0.
+          // Swipes forwarded to applications keep the device's own deltas.
+          std::optional<ScrollFactor> swipeFactor;
           bool operator==(const Gestures&) const = default;
         } gestures;
         bool operator==(const Touchpad&) const = default;

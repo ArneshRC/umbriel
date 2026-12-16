@@ -99,6 +99,9 @@ namespace umbriel {
     State m_state = State::Idle;
     double m_accumX = 0;
     double m_accumY = 0;
+    // Unscaled finger travel: the axis lock and direction ignore swipe_factor, so a faster axis does not win ties.
+    double m_fingerX = 0;
+    double m_fingerY = 0;
     Output* m_output = nullptr;
     // Workspace axis of the preferred output, captured when the three-finger
     // gesture locks. An in-flight gesture keeps it even over another output.

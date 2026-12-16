@@ -1369,6 +1369,31 @@ UMBRIEL_TEST(touchpadScrollFactorLoadsAsScalarOrTable) {
   CHECK(!store.config().input.mouse.scrollFactor->horizontal.has_value());
 }
 
+UMBRIEL_TEST(touchpadSwipeFactorLoadsAsScalarOrTableAndClamps) {
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+  const auto swipeFactor = [&] { return store.config().input.touchpad.gestures.swipeFactor; };
+  file.write("[input.touchpad.gestures]\nswipe_factor = 0.6\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(swipeFactor()->horizontal, (0.6));
+  CHECK_EQ(swipeFactor()->vertical, (0.6));
+  file.write("[input.touchpad.gestures]\nswipe_factor = 0.05\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(swipeFactor()->horizontal, (0.1));
+  CHECK(containsDiagnostic(store, "input.touchpad.gestures.swipe_factor = 0.05 out of range, clamped to 0.1"));
+  file.write("[input.touchpad.gestures]\nswipe_factor = { vertical = 0.25, horizontal = 0.6 }\n");
+  CHECK(store.reload().success);
+  CHECK_EQ(swipeFactor()->horizontal, (0.6));
+  CHECK_EQ(swipeFactor()->vertical, (0.25));
+  file.write("[input.touchpad.gestures]\nswipe_factor = { vertical = 0.25 }\n");
+  CHECK(store.reload().success);
+  CHECK(!swipeFactor()->horizontal.has_value());
+  file.write("[input.touchpad]\ntap = true\n");
+  CHECK(store.reload().success);
+  CHECK(!swipeFactor().has_value());
+}
+
 UMBRIEL_TEST(overviewWorkspaceCurveLoadsAndFallsBackToItsSpring) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();

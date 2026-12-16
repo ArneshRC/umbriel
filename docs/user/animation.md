@@ -90,7 +90,7 @@ Each event other than `windows_drag` also accepts `enabled`, `duration_ms`, and 
 | `[animation.dialogs]`          | `dim`, and no `effect`                                              | Shade over a window while a modal dialog is attached to it |
 | `[animation.border]`           | none                                                                | Focus-border color                                         |
 | `[animation.dim_unfocused]`    | `dim`                                                               | Unfocused window dimming                                   |
-| `[animation.layers]`           | none                                                                | Layer-shell map and unmap                                  |
+| `[animation.layers]`           | none                                                                | Layer-shell map and unmap, and a layer's popup closing     |
 | `[animation.windows_drag]`     | `physics` (default `false`) plus the drag-physics tuning keys below | Drag physics                                               |
 
 `windows_minimize` fades a minimizing floating window out while it shrinks to `scale` toward the bottom center of its output's usable area; `scale = 1.0` fades without shrinking. A restore plays the same timeline back from wherever the window is drawn. The window's state changes at once: it reports `minimized` and takes no input while it is still fading.
@@ -199,7 +199,7 @@ Adjust `/usr` for the package prefix. Defining your own preset, the shader inter
 
 ### Targets
 
-`windows_in`, `windows_out`, `windows_move`, and `dim_unfocused` process the window and its subsurfaces as one target; `border` processes the ring alone. `scratchpad` covers the window's show and hide fade and the dim and blur backdrops. `layers` covers a layer-shell surface's own tree. `workspaces` and `overview` process whole workspace or overview trees, so they see the results of inner effects. Effects composite descendants before ancestors.
+`windows_in`, `windows_out`, `windows_move`, and `dim_unfocused` process the window and its subsurfaces as one target; `border` processes the ring alone. `scratchpad` covers the window's show and hide fade and the dim and blur backdrops. `layers` covers a layer-shell surface's own tree, and the fading copy a layer's popup leaves when it closes. `workspaces` and `overview` process whole workspace or overview trees, so they see the results of inner effects. Effects composite descendants before ancestors.
 
 ## Drag physics
 

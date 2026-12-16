@@ -11,6 +11,8 @@
 // popup-resize LABEL WIDTH HEIGHT overlaps two reposition requests and waits for its own token before redrawing.
 // `commit-on-stdin` prints waiting and holds the initial commit until a line arrives on stdin, so a check can map the
 // surface right after another request, as a shell OSD does.
+// `destroy-on-done` destroys the menu when the compositor dismisses it, as toolkits do, and prints popup-destroyed once
+// the compositor has processed the destroy.
 
 #include <wayland-client.h>
 
@@ -99,6 +101,7 @@ namespace {
     std::optional<uint32_t> popupColor;
     bool logConfigures = false;
     bool releaseOnEscape = false;
+    bool destroyOnDone = false;
     uint32_t keyboardInteractivity = ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE;
   };
 
@@ -421,7 +424,29 @@ namespace {
     }
     std::println("popup-configure x={} y={} width={} height={}", x, y, width, height);
   }
-  void popupDone(void*, xdg_popup*) { std::println("popup-done"); }
+  void popupDestroyed(void*, wl_callback* callback, uint32_t) {
+    wl_callback_destroy(callback);
+    std::println("popup-destroyed");
+  }
+
+  constexpr wl_callback_listener kPopupDestroyedListener = {.done = popupDestroyed};
+
+  void popupDone(void* data, xdg_popup*) {
+    std::println("popup-done");
+    auto& state = *static_cast<State*>(data);
+    if (!state.destroyOnDone || state.popup == nullptr) {
+      return;
+    }
+    xdg_popup_destroy(state.popup);
+    xdg_surface_destroy(state.popupXdgSurface);
+    wl_surface_destroy(state.popupSurface);
+    state.popup = nullptr;
+    state.popupXdgSurface = nullptr;
+    state.popupSurface = nullptr;
+    state.popupMapped = false;
+    // The sync answers only after the compositor has handled every request before it, the destroy included.
+    wl_callback_add_listener(wl_display_sync(state.display), &kPopupDestroyedListener, nullptr);
+  }
   void popupRepositioned(void* data, xdg_popup*, uint32_t token) {
     static_cast<State*>(data)->popupConfigureToken = token;
   }
@@ -642,6 +667,8 @@ int main(int argc, char** argv) {
       commitOnStdin = true;
     } else if (option == "log-configures") {
       state.logConfigures = true;
+    } else if (option == "destroy-on-done") {
+      state.destroyOnDone = true;
     } else if (option == "popup-on-click") {
       state.popupOnClick = true;
     } else if (option == "popup-on-release") {

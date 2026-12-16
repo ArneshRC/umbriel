@@ -49,6 +49,8 @@ namespace umbriel {
     void unconstrain();
     void handleMap();
     void handleDestroy();
+    // A layer's popup fades out like the layer does ([animation.layers]): a copy of its scene fades in its place.
+    void beginCloseAnimation();
 
     wlr_xdg_popup* m_popup = nullptr;
     Server* m_server = nullptr;

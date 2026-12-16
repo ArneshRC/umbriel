@@ -1,5 +1,6 @@
 #include "view/popup.h"
 
+#include "config/config.h"
 #include "layer/layer_surface.h"
 #include "output/output.h"
 #include "scene/node.h"
@@ -9,8 +10,88 @@
 #include "wlr.h"
 
 #include <cassert>
+#include <utility>
+#include <vector>
+
+extern "C" {
+#include <umbrielfx/render/effect.h>
+}
 
 namespace umbriel {
+
+  namespace {
+
+    struct SnapshotCopy {
+      wlr_scene_tree* dest = nullptr;
+      // Each copied buffer by its source, so a blur's transparency mask can follow its buffer into the copy.
+      std::vector<std::pair<const wlr_scene_buffer*, wlr_scene_buffer*>> buffers;
+      std::vector<std::pair<wlr_scene_blur*, const wlr_scene_buffer*>> masks;
+      int copied = 0;
+    };
+
+    void copyClip(wlr_scene_node* copy, const wlr_scene_node* source) {
+      if (const pixman_region32_t* clip = wlr_scene_node_get_clip_region(source)) {
+        wlr_scene_node_set_clip_region(copy, clip);
+      }
+    }
+
+    // Copy the enabled buffers and blur nodes under `node` into the snapshot, flattened at (x, y): their offset from
+    // the popup's own tree.
+    void copyForSnapshot(SnapshotCopy& c, wlr_scene_node* node, int x, int y) {
+      if (!node->enabled) {
+        return;
+      }
+      if (node->type == WLR_SCENE_NODE_TREE) {
+        wlr_scene_node* child = nullptr;
+        wl_list_for_each(child, &wlr_scene_tree_from_node(node)->children, link) {
+          copyForSnapshot(c, child, x + child->x, y + child->y);
+        }
+      } else if (node->type == WLR_SCENE_NODE_BUFFER) {
+        wlr_scene_buffer* src = wlr_scene_buffer_from_node(node);
+        if (src->buffer == nullptr) {
+          return;
+        }
+        wlr_scene_buffer* copy = wlr_scene_buffer_create(c.dest, src->buffer);
+        if (copy == nullptr) {
+          return;
+        }
+        wlr_scene_node_set_position(&copy->node, x, y);
+        if (src->dst_width > 0 && src->dst_height > 0) {
+          wlr_scene_buffer_set_dest_size(copy, src->dst_width, src->dst_height);
+        }
+        if (src->src_box.width > 0 && src->src_box.height > 0) {
+          wlr_scene_buffer_set_source_box(copy, &src->src_box);
+        }
+        wlr_scene_buffer_set_transform(copy, src->transform);
+        wlr_scene_buffer_set_corner_radii(copy, src->corners);
+        wlr_scene_buffer_set_corner_box(copy, &src->corner_box);
+        wlr_scene_buffer_set_opacity(copy, src->opacity);
+        wlr_scene_buffer_copy_color(copy, src);
+        copyClip(&copy->node, node);
+        c.buffers.emplace_back(src, copy);
+        ++c.copied;
+      } else if (node->type == WLR_SCENE_NODE_BLUR) {
+        // The blur goes too, or the fading menu would lose its frosted backdrop on the first frame.
+        wlr_scene_blur* src = wlr_scene_blur_from_node(node);
+        wlr_scene_blur* copy = wlr_scene_blur_create(c.dest, src->width, src->height);
+        if (copy == nullptr) {
+          return;
+        }
+        wlr_scene_node_set_position(&copy->node, x, y);
+        wlr_scene_blur_set_corner_radii(copy, src->corners);
+        wlr_scene_blur_set_clipped_region(copy, src->clipped_region);
+        wlr_scene_blur_set_strength(copy, src->strength);
+        wlr_scene_blur_set_alpha(copy, src->alpha);
+        wlr_scene_blur_set_ignore_alpha(copy, src->ignore_alpha);
+        wlr_scene_blur_set_should_only_blur_bottom_layer(copy, src->should_only_blur_bottom_layer);
+        copyClip(&copy->node, node);
+        if (const wlr_scene_buffer* mask = wlr_scene_blur_get_transparency_mask_source(src)) {
+          c.masks.emplace_back(copy, mask);
+        }
+      }
+    }
+
+  } // namespace
 
   Popup::Popup(wlr_xdg_popup* popup, wlr_scene_tree* parentTree, wlr_scene_tree* captureTree, Server* server)
       : m_popup(popup), m_server(server) {
@@ -33,7 +114,9 @@ namespace umbriel {
     m_map.notify = onMap;
     wl_signal_add(&m_popup->base->surface->events.map, &m_map);
     m_unmap.notify = onUnmap;
-    wl_signal_add(&m_popup->base->surface->events.unmap, &m_unmap);
+    // First in line, so the close snapshot is taken before the scene helper disables the popup's tree: the scene
+    // iterators skip disabled nodes.
+    wl_list_insert(&m_popup->base->surface->events.unmap.listener_list, &m_unmap.link);
     m_destroy.notify = onDestroy;
     wl_signal_add(&m_popup->events.destroy, &m_destroy);
     livePopups().push_back(this);
@@ -73,6 +156,7 @@ namespace umbriel {
 
   void Popup::onUnmap(wl_listener* listener, void* /*data*/) {
     Popup* self = wl_container_of(listener, self, m_unmap); // NOLINT(modernize-use-auto)
+    self->beginCloseAnimation();
     if (View* view = View::fromSurface(self->m_popup->parent); view != nullptr && self->m_blur.node() != nullptr) {
       view->effects().detachNodes(nullptr, nullptr, &self->m_blur.node()->node);
     }
@@ -210,6 +294,67 @@ namespace umbriel {
     if (LayerSurface* layer = LayerSurface::fromSurface(m_popup->parent)) {
       layer->focusForPopupGrab();
     }
+  }
+
+  void Popup::beginCloseAnimation() {
+    // A layer that unmaps fades its whole popup tree itself, so only a popup leaving a mapped layer animates here.
+    LayerSurface* layer = LayerSurface::fromSurface(m_popup->parent);
+    const auto& animation = config().animation;
+    if (layer == nullptr || !layer->mapped() || !animation.enabled || !animation.layers.enabled) {
+      return;
+    }
+    Output* out = layer->output();
+    auto* tree = static_cast<wlr_scene_tree*>(m_popup->base->data);
+    int x = 0;
+    int y = 0;
+    // A popup that is not on screen (its layer hidden, say) has nothing to fade.
+    if (out == nullptr || tree == nullptr || !wlr_scene_node_coords(&tree->node, &x, &y)) {
+      return;
+    }
+
+    // The output's popup tree outlives the layer, which may go away mid-fade.
+    wlr_scene_tree* parent = out->layerPopupTree(layer->layerSurface()->current.layer);
+    int parentX = 0;
+    int parentY = 0;
+    wlr_scene_node_coords(&parent->node, &parentX, &parentY);
+    wlr_scene_tree* snap = wlr_scene_tree_create(parent);
+    if (snap == nullptr) {
+      return;
+    }
+    if (!umbrielfx_scene_node_share_capture_policy(&snap->node, &tree->node)) {
+      wlr_scene_node_destroy(&snap->node);
+      return;
+    }
+    wlr_scene_node_set_position(&snap->node, x - parentX, y - parentY);
+
+    SnapshotCopy copy;
+    copy.dest = snap;
+    wlr_scene_node* child = nullptr;
+    wl_list_for_each(child, &tree->children, link) {
+      copyForSnapshot(copy, child, child->x, child->y);
+    }
+    if (copy.copied == 0) {
+      wlr_scene_node_destroy(&snap->node);
+      return;
+    }
+    for (const auto& [blur, mask] : copy.masks) {
+      for (const auto& [source, buffer] : copy.buffers) {
+        if (source == mask) {
+          wlr_scene_blur_set_transparency_mask_source(blur, buffer);
+          break;
+        }
+      }
+    }
+
+    wlr_scene_node_copy_animations_for_snapshot(&snap->node, &tree->node);
+    const auto& layers = animation.layers;
+    (void)m_server->animateCloseSnapshot(
+        out, snap, snap, {}, {},
+        Server::CloseSnapshotOverrides{
+            .durationMs = layers.durationMs, .curve = layers.curve, .style = "fade", .event = AnimationEvent::Layers
+        }
+    );
+    wlr_output_schedule_frame(out->wlr());
   }
 
   void Popup::handleDestroy() {

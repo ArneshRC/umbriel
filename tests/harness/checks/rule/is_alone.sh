@@ -81,6 +81,12 @@ default_scrolling_column = "alone-edge"
 match.title = "^column-edge-peer$"
 match.is_alone = true
 default_maximize_to_edges = true
+
+[[window_rule]]
+match.title = "^keep-"
+match.is_alone = true
+default_maximize = true
+keep_alone_effects = true
 EOF
 "$UMBRIEL" msg config-reload > /dev/null
 
@@ -395,5 +401,46 @@ fi
 kill "$column_edge_peer_pid" "$column_edge_pid"
 wait_gone column-edge-peer
 wait_gone column-edge
+
+# keep_alone_effects: the alone maximize stays when a new column appears, comes back when the window is alone again
+# after being undone by hand, and reaches a window moved alone onto another workspace.
+wait_maximized() {
+  for _ in $(seq 40); do
+    [[ $(field_of "$1" maximized) == "$2" ]] && return 0
+    sleep 0.1
+  done
+  echo "$3: $1 maximized=$(field_of "$1" maximized), expected $2"
+  exit 1
+}
+"$STATE_CLIENT" keep-max > "$UMBRIEL_RUNTIME_DIR/keep-max.log" 2>&1 &
+keep_max_pid=$!
+wait_mapped keep-max
+wait_maximized keep-max true "the kept alone maximize never applied"
+"$STATE_CLIENT" keep-neighbor > "$UMBRIEL_RUNTIME_DIR/keep-neighbor.log" 2>&1 &
+keep_neighbor_pid=$!
+wait_mapped keep-neighbor
+"$UMBRIEL" settle
+[[ $(field_of keep-max maximized) == true ]] || { echo "keep_alone_effects: a new column undid the maximize"; exit 1; }
+[[ $(field_of keep-neighbor maximized) == false ]] || { echo "keep_alone_effects: a window that was never alone maximized"; exit 1; }
+
+"$UMBRIEL" msg window-focus "$(field_of keep-max id)" > /dev/null
+"$UMBRIEL" msg window-toggle-maximize > /dev/null
+wait_maximized keep-max false "the maximize did not toggle off by hand"
+kill "$keep_neighbor_pid"
+wait_gone keep-neighbor
+wait_maximized keep-max true "keep_alone_effects: being alone again did not maximize"
+
+"$STATE_CLIENT" keep-mover > "$UMBRIEL_RUNTIME_DIR/keep-mover.log" 2>&1 &
+keep_mover_pid=$!
+wait_mapped keep-mover
+"$UMBRIEL" settle
+[[ $(field_of keep-mover maximized) == false ]] || { echo "keep_alone_effects: a window opened beside another maximized"; exit 1; }
+"$UMBRIEL" msg window-focus "$(field_of keep-mover id)" > /dev/null
+"$UMBRIEL" msg column-move-to-workspace --index 2 > /dev/null
+wait_maximized keep-mover true "keep_alone_effects: a window moved alone onto a workspace did not maximize"
+[[ $(field_of keep-max maximized) == true ]] || { echo "keep_alone_effects: the window left behind lost its maximize"; exit 1; }
+kill "$keep_mover_pid" "$keep_max_pid"
+wait_gone keep-mover
+wait_gone keep-max
 
 echo "is_alone configured the width and the maximized state at open, never on a pinned window: width $alone -> $shared -> $restored, maximized width $maximized_width -> $shared_width; one column kept $column_alone across a peer and lost it to a new column, and its tile-only maximize-to-edges ended with that peer and never reached the peer's own opening"

@@ -371,6 +371,9 @@ namespace umbriel {
       if (rule.defaultMaximize) {
         resolved.defaultMaximize = rule.defaultMaximize;
       }
+      if (rule.keepAloneEffects) {
+        resolved.keepAloneEffects = rule.keepAloneEffects;
+      }
       if (rule.defaultFocused) {
         resolved.defaultFocused = rule.defaultFocused;
       }

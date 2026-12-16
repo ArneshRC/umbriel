@@ -1018,6 +1018,8 @@ namespace umbriel {
     void revertAloneRuleEffects();
     // Releases a maximize or scrolling extent this window owns on a shared column before it leaves the layout.
     void releaseColumnWideAloneEffect();
+    bool keepsColumnWideAloneEffect() const;
+    void releaseAloneOwnership();
     // Hands the state the opening configure seeded from the alone rules to the alone effect, or drops it when the
     // window did not open alone after all.
     void settleOpeningAloneState();

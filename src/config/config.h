@@ -577,6 +577,8 @@ namespace umbriel {
     std::optional<bool> defaultFullscreen;
     std::optional<bool> defaultMaximizeToEdges;
     std::optional<bool> defaultMaximize;
+    // A `match.is_alone` maximize or scrolling extent stays when another column appears, instead of being undone.
+    std::optional<bool> keepAloneEffects;
     std::optional<bool> defaultFocused;
     std::optional<bool> defaultPinned;
     std::optional<bool> focusOnActivate;
@@ -688,6 +690,7 @@ namespace umbriel {
           && defaultFullscreen == other.defaultFullscreen
           && defaultMaximizeToEdges == other.defaultMaximizeToEdges
           && defaultMaximize == other.defaultMaximize
+          && keepAloneEffects == other.keepAloneEffects
           && defaultFocused == other.defaultFocused
           && defaultPinned == other.defaultPinned
           && focusOnActivate == other.focusOnActivate
@@ -768,6 +771,8 @@ namespace umbriel {
     std::optional<bool> defaultFullscreen;
     std::optional<bool> defaultMaximizeToEdges;
     std::optional<bool> defaultMaximize;
+    // A `match.is_alone` maximize or scrolling extent stays when another column appears, instead of being undone.
+    std::optional<bool> keepAloneEffects;
     std::optional<bool> defaultFocused;
     std::optional<bool> defaultPinned;
     std::optional<bool> focusOnActivate;

@@ -235,6 +235,7 @@ namespace umbriel {
           boolean("default_fullscreen", &W::defaultFullscreen),
           boolean("default_maximize_to_edges", &W::defaultMaximizeToEdges),
           boolean("default_maximize", &W::defaultMaximize),
+          boolean("keep_alone_effects", &W::keepAloneEffects),
           boolean("default_focused", &W::defaultFocused),
           boolean("default_pinned", &W::defaultPinned),
           boolean("focus_on_activate", &W::focusOnActivate),

@@ -12,26 +12,27 @@ default_floating_size = { width = 0.5, height = 0.6 }
 
 ## Placement keys
 
-| Key                              | Value                              | Description                                                       |
-| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------- |
-| `default_output`                 | connector or monitor name          | Open on this output.                                              |
-| `default_workspace`              | position or name                   | Open on this workspace.                                           |
-| `default_scratchpad`             | scratchpad name                    | Store in a scratchpad.                                            |
-| `default_floating`               | bool                               | Force floating or tiling.                                         |
-| `default_floating_size`          | `{ width, height }` fractions      | Floating size as a fraction of the usable area.                   |
-| `default_floating_size_px`       | `{ width, height }` logical pixels | Floating size in pixels.                                          |
-| `default_position`               | `{ x, y, anchor }`                 | Floating position from a named anchor.                            |
-| `default_scrolling_extent`       | 0.1 to 4.0                         | Initial scrolling column width as a fraction of the viewport.     |
-| `default_scrolling_extent_px`    | logical pixels, up to 4 viewports  | Initial scrolling column width in pixels.                         |
-| `default_scrolling_column`       | name                               | Join matching windows into one named scrolling column.            |
-| `default_scrolling_column_order` | integer                            | Order inside a named scrolling column.                            |
-| `default_column_display`         | `"normal"` or `"tabbed"`           | Show the column the window opens in stacked or as tabs.           |
-| `default_fullscreen`             | bool                               | Open fullscreen.                                                  |
-| `default_maximize`               | bool                               | Open maximized within the layout's gaps.                          |
-| `default_maximize_to_edges`      | bool                               | Open maximized without gaps, struts, or borders.                  |
-| `default_focused`                | bool                               | Override whether the new window takes focus.                      |
-| `default_pinned`                 | bool                               | Open pinned above normal windows.                                 |
-| `attach_to_parent`               | bool, default `true`               | Attach [dialogs and Xwayland tools](#dialogs) to a parent window. |
+| Key                              | Value                              | Description                                                                                          |
+| -------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `default_output`                 | connector or monitor name          | Open on this output.                                                                                 |
+| `default_workspace`              | position or name                   | Open on this workspace.                                                                              |
+| `default_scratchpad`             | scratchpad name                    | Store in a scratchpad.                                                                               |
+| `default_floating`               | bool                               | Force floating or tiling.                                                                            |
+| `default_floating_size`          | `{ width, height }` fractions      | Floating size as a fraction of the usable area.                                                      |
+| `default_floating_size_px`       | `{ width, height }` logical pixels | Floating size in pixels.                                                                             |
+| `default_position`               | `{ x, y, anchor }`                 | Floating position from a named anchor.                                                               |
+| `default_scrolling_extent`       | 0.1 to 4.0                         | Initial scrolling column width as a fraction of the viewport.                                        |
+| `default_scrolling_extent_px`    | logical pixels, up to 4 viewports  | Initial scrolling column width in pixels.                                                            |
+| `default_scrolling_column`       | name                               | Join matching windows into one named scrolling column.                                               |
+| `default_scrolling_column_order` | integer                            | Order inside a named scrolling column.                                                               |
+| `default_column_display`         | `"normal"` or `"tabbed"`           | Show the column the window opens in stacked or as tabs.                                              |
+| `default_fullscreen`             | bool                               | Open fullscreen.                                                                                     |
+| `default_maximize`               | bool                               | Open maximized within the layout's gaps.                                                             |
+| `default_maximize_to_edges`      | bool                               | Open maximized without gaps, struts, or borders.                                                     |
+| `keep_alone_effects`             | bool, default `false`              | Keep a [lone window](#rules-for-a-lone-window)'s maximize or column width when it stops being alone. |
+| `default_focused`                | bool                               | Override whether the new window takes focus.                                                         |
+| `default_pinned`                 | bool                               | Open pinned above normal windows.                                                                    |
+| `attach_to_parent`               | bool, default `true`               | Attach [dialogs and Xwayland tools](#dialogs) to a parent window.                                    |
 
 > [!NOTE]
 > Some applications, such as Wine and Proton games, publish their title or content type only after they open. Opening rules are checked again once when that arrives; each value still applies at most once.
@@ -138,8 +139,16 @@ default_maximize = true
 - In scrolling, every window in the only column matches together. `default_maximize` and `default_scrolling_extent` act on that column.
 - In master and dwindle, it means the only tiled window.
 - Fullscreen and maximize-to-edges also need the window to be the only tile.
-- The effect is removed when another column appears, and restored when the window is alone again.
+- The effect is removed when another column appears, and restored when the window is alone again. With `keep_alone_effects = true`, a maximize or scrolling extent stays when another column appears; it is applied again the next time the window is alone, if it was undone in between. Fullscreen and maximize-to-edges are always removed.
 - A `default_pinned` window opens floating, so it never matches.
+
+```toml
+# Maximize a window that is alone, and leave it maximized when a second one opens
+[[window_rule]]
+match.is_alone = true
+default_maximize = true
+keep_alone_effects = true
+```
 
 ```toml
 # A wider Firefox while it is alone

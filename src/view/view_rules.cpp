@@ -199,6 +199,19 @@ namespace umbriel {
     m_aloneAction = AloneAction::None;
   }
 
+  // Fullscreen and maximize-to-edges cover the output, so only the column-wide effects can outlive being alone.
+  bool View::keepsColumnWideAloneEffect() const {
+    return (m_aloneAction == AloneAction::Maximize || m_aloneAction == AloneAction::Width)
+        && resolveRulesWithAlone(true).keepAloneEffects.value_or(false);
+  }
+
+  void View::releaseAloneOwnership() {
+    m_aloneAction = AloneAction::None;
+    m_aloneSavedWidthFrac.reset();
+    m_aloneEffectsActive = false;
+    m_lastAloneDelta = ResolvedWindowRule{};
+  }
+
   void View::releaseColumnWideAloneEffect() {
     if (!m_aloneEffectsActive || m_workspace == nullptr) {
       return;
@@ -217,7 +230,9 @@ namespace umbriel {
     // toggleFloating unmaximizes, then re-maximizes the float; keep it owned for the alone pass.
     const bool maximizeAlreadyUndone =
         m_aloneAction == AloneAction::Maximize && (!scheduledMaximized() || m_maximizedToEdges);
-    if (!maximizeAlreadyUndone) {
+    if (!maximizeAlreadyUndone && keepsColumnWideAloneEffect()) {
+      releaseAloneOwnership();
+    } else if (!maximizeAlreadyUndone) {
       revertAloneRuleEffects();
       m_aloneEffectsActive = false;
       m_lastAloneDelta = {};
@@ -245,6 +260,11 @@ namespace umbriel {
       if (!m_aloneEffectsActive) {
         // The window may become alone again with the same rules, so the old answer must not suppress that pass.
         m_lastAloneDelta = ResolvedWindowRule{};
+        return false;
+      }
+      if (keepsColumnWideAloneEffect()) {
+        // keep_alone_effects: the maximized or widened column stays as it is, and the window owns nothing from now on.
+        releaseAloneOwnership();
         return false;
       }
       revertAloneRuleEffects();

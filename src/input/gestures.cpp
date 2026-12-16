@@ -580,7 +580,10 @@ namespace umbriel {
   void Gestures::beginOverviewGesture(Overview& overview, SwipeDirection direction, bool spread, uint32_t timeMsec) {
     overview.cancelNavigation();
     m_state = State::Overview;
-    m_overviewWasOpen = overview.active();
+    // A closing overview counts as closed, so a cancelled swipe lets the close finish. The swipe itself starts from
+    // the progress on screen: catching an open or a close mid-animation would otherwise jump to an end first.
+    m_overviewWasOpen = overview.interactive();
+    m_overviewStart = overview.active() ? overview.progress() : 0.0;
     m_overviewDirection = direction;
     m_overviewSpread = spread;
     m_overviewTracker.reset();
@@ -595,7 +598,7 @@ namespace umbriel {
       return;
     }
     // Travel along the direction opens, against it closes; base is where the gesture started.
-    const double base = m_overviewWasOpen ? 1.0 : 0.0;
+    const double base = m_overviewStart;
     m_overviewTracker.push(travel, timeMsec);
     const double p = GesturePhysics::rubberBand(
         base + m_overviewTracker.pos() / kOverviewDistancePx, 0.0, 1.0, GesturePhysics::kOverscrollLimit
@@ -611,7 +614,7 @@ namespace umbriel {
     if (overview == nullptr) {
       return;
     }
-    const double base = m_overviewWasOpen ? 1.0 : 0.0;
+    const double base = m_overviewStart;
     bool commitOpen = m_overviewWasOpen;
     double velocity = 0.0;
     if (!cancelled) {

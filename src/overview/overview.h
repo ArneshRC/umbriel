@@ -58,6 +58,8 @@ namespace umbriel {
 
     // Open, opening, or zooming back in.
     bool active() const { return m_active; }
+    // How far open the overview is drawn, 0 to 1, including mid-animation.
+    double progress() const { return m_progress; }
     // Open and not already zooming back in: pointer/keyboard edits still apply. The IPC `overview` event reports this
     // as `open`, so clients drop overview-scoped surfaces while the windows are still hidden.
     bool interactive() const { return m_active && !m_closing; }

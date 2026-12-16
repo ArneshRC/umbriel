@@ -59,3 +59,42 @@ swipe -1
 expect "a swipe up" "true workspaces"
 swipe 1
 expect "a swipe down in the overview" "false *"
+
+# A swipe that catches the overview mid-close starts from the zoom on screen, not from fully open: the first reading
+# moves it a little further open instead of snapping it into full view. A slow linear close holds the catch point.
+sed -i 's/^enabled = false$/enabled = true/' "$UMBRIEL_CONFIG"
+cat >> "$UMBRIEL_CONFIG" <<'TOML'
+
+[animation.overview]
+curve = "linear"
+duration_ms = 1000
+TOML
+"$UMBRIEL" msg config-reload > /dev/null
+shot() { grim "$UMBRIEL_RUNTIME_DIR/catch-$1.png"; }
+# Pixels that differ between two frames.
+differing() {
+  local count
+  read -r _ count < <("$UMBRIEL_PIXEL_PROBE" "$UMBRIEL_RUNTIME_DIR/catch-$1.png" diff "$UMBRIEL_RUNTIME_DIR/catch-$2.png")
+  echo "$count"
+}
+
+"$UMBRIEL" msg overview-open > /dev/null
+"$UMBRIEL" settle
+shot open
+"$UMBRIEL" clock-freeze
+"$UMBRIEL" msg overview-close > /dev/null
+"$UMBRIEL" clock-advance 500
+shot closing
+"$UMBRIEL" swipe-test begin "$time" 4 > /dev/null
+"$UMBRIEL" swipe-test update $((time + 10)) 0 -40 > /dev/null
+"$UMBRIEL" clock-advance 16
+shot caught
+"$UMBRIEL" swipe-test end $((time + 20)) 0 > /dev/null
+"$UMBRIEL" clock-resume
+from_closing=$(differing caught closing)
+from_open=$(differing caught open)
+if ((from_closing >= from_open)); then
+  echo "catching the closing overview snapped it open: $from_closing pixels from the mid-close frame, $from_open from fully open"
+  exit 1
+fi
+expect "a swipe up that caught the closing overview" "true workspaces"

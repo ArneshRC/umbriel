@@ -132,6 +132,8 @@ namespace umbriel {
 
     // Overview state: travel along m_overviewDirection opens, travel against it closes.
     bool m_overviewWasOpen = false;
+    // Progress the gesture started from: where an open or close animation had got to when the fingers caught it.
+    double m_overviewStart = 0.0;
     bool m_overviewSpread = false;
     SwipeDirection m_overviewDirection{};
     SwipeTracker m_overviewTracker;

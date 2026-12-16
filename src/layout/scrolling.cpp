@@ -1221,6 +1221,13 @@ namespace umbriel {
     }
   }
 
+  void ScrollingLayout::activateColumnInPlace(int columnIndex) {
+    m_focusSide = focusSideFrom(columnIndex);
+    if (columnIndex >= 0) {
+      m_lastFocusedColumn = columnIndex;
+    }
+  }
+
   void ScrollingLayout::reevaluateColumn(int columnIndex, int viewportPrimary) {
     applyCenteringPolicy(columnIndex, viewportPrimary, false);
     if (columnIndex >= 0 && columnIndex < static_cast<int>(m_columns.size())) {

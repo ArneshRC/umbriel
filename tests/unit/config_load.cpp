@@ -1488,6 +1488,30 @@ center_on_overview_select = false
   CHECK(store.config().workspaceRules[0].layout.scrolling.centerOnOverviewSelect == false);
 }
 
+// On by default so a click reveals the column it focuses, like every other focus change.
+UMBRIEL_TEST(revealOnClickLoads) {
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+
+  file.write("[layout.scrolling]\ncenter_focused = \"never\"\n");
+  CHECK(store.reload().success);
+  CHECK(store.config().layout.scrolling.revealOnClick);
+
+  file.write(R"([layout.scrolling]
+reveal_on_click = false
+
+[[workspace]]
+name = "dev"
+
+[workspace.layout.scrolling]
+reveal_on_click = true
+)");
+  CHECK(store.reload().success);
+  CHECK(!store.config().layout.scrolling.revealOnClick);
+  CHECK(store.config().workspaceRules[0].layout.scrolling.revealOnClick == true);
+}
+
 UMBRIEL_TEST(overviewShortcutConfigurationLoads) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();

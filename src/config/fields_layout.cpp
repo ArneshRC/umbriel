@@ -202,6 +202,7 @@ namespace umbriel {
             boolean("center_underfull_strip", &Scrolling::centerUnderfullStrip),
             choice("center_focused", &Scrolling::centerFocused, centerFocusedModes()),
             boolean("center_on_overview_select", &Scrolling::centerOnOverviewSelect),
+            boolean("reveal_on_click", &Scrolling::revealOnClick),
         };
         if constexpr (std::is_same_v<L, Config::Layout>) {
           fields.push_back(integer("scroll_step", 1, 1000, &Scrolling::scrollStep));

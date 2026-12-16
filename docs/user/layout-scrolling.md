@@ -14,6 +14,7 @@ default_extent_fraction = 0.5
 center_underfull_strip = true
 center_focused = "never"
 center_on_overview_select = false
+reveal_on_click = true
 scroll_step = 60
 ```
 
@@ -23,6 +24,7 @@ scroll_step = 60
 | `center_underfull_strip`    | `true`    | Center a strip narrower than the viewport.                                                                                                                    |
 | `center_focused`            | `"never"` | Use `"never"`, `"always"`, or `"on_overflow"` to control focus centering.                                                                                     |
 | `center_on_overview_select` | `false`   | Center the column picked in the overview on close, like `column-center`, whatever `center_focused` says.                                                      |
+| `reveal_on_click`           | `true`    | Scroll a partly visible column fully into view when a click or tap focuses it. See [Clicking a partly visible column](#clicking-a-partly-visible-column).     |
 | `scroll_step`               | `60`      | Logical pixels the strip moves per `layout-scroll-*` action, 1 to 1000. Global only. Scrolling inside applications is unaffected.                             |
 
 ## Horizontal and vertical scrolling
@@ -56,6 +58,10 @@ During an application drag-and-drop operation, holding the pointer near either e
 Rearranging a tiled window by dragging it (Mod+left-click or its tab) pans the strip the same way, reaching columns beyond the current scroll extent. The trigger zone, delay, and speed are set in [Drag edge scroll](pointer-and-focus.md#drag-edge-scroll).
 
 With `center_focused = "on_overflow"`, a column is centered when it and the neighbor focus came from cannot share the viewport, and a width change that makes them fit puts the pair back side by side at the edge focus came from. Closing the focused column or sending it to another workspace runs the same rule with the column that took its place. Moving or resizing the focused column does too, as does going fullscreen or maximized to edges. A lone column has no such pair, so it never centers itself; `center_underfull_strip` decides where it rests.
+
+### Clicking a partly visible column
+
+With `reveal_on_click = false`, clicking or tapping a column that is only partly on screen focuses it without moving the strip, so two columns that share the viewport unevenly can trade focus while both stay where they are. Keyboard focus moves, activation, and resizing the focused column still reveal it. A column already fully on screen never moves the strip either way.
 
 Closing a focused column moves focus to the nearest surviving column. When that column contains stacked windows, Umbriel restores its most recently focused member instead of always selecting its first row.
 

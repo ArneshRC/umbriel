@@ -507,6 +507,20 @@ UMBRIEL_TEST(workspaceRuleOverridesCenterOnOverviewSelect) {
   CHECK(umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "other", 1).scrolling.centerOnOverviewSelect);
 }
 
+// The click reads it from the clicked window's workspace, so one workspace can keep revealing under a global opt-out.
+UMBRIEL_TEST(workspaceRuleOverridesRevealOnClick) {
+  Config config;
+  config.layout.scrolling.revealOnClick = false;
+
+  WorkspaceConfig rule;
+  rule.name = "dev";
+  rule.layout.scrolling.revealOnClick = true;
+  config.workspaceRules.push_back(std::move(rule));
+
+  CHECK(umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "dev", 0).scrolling.revealOnClick);
+  CHECK(!umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "other", 1).scrolling.revealOnClick);
+}
+
 UMBRIEL_TEST(fixedWorkspaceTargetSelectsItsUniqueOutput) {
   Config config;
 

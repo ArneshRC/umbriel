@@ -184,9 +184,12 @@ namespace umbriel {
       return;
     }
     switch (reason) {
+    case FocusReason::PointerPress:
+      workspace->activateClickedColumn();
+      workspace->markArrange(true);
+      break;
     case FocusReason::Directional:
     case FocusReason::MinimizeHandoff:
-    case FocusReason::PointerPress:
     case FocusReason::PointerHover:
     case FocusReason::DragDrop:
     case FocusReason::Startup:

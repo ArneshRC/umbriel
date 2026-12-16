@@ -3330,8 +3330,14 @@ namespace umbriel {
     scrolling->activateColumn(scrolling->columnOf(m_focusedView), scrollViewportExtent());
   }
 
-  void Workspace::activateClickedColumn() {
-    if (m_layoutConfig.scrolling.revealOnClick) {
+  void Workspace::activateClickedColumn() { activateFocusedColumnRevealing(m_layoutConfig.scrolling.revealOnClick); }
+
+  void Workspace::activateMovedFocusColumn() {
+    activateFocusedColumnRevealing(m_layoutConfig.scrolling.revealOnFocusMove);
+  }
+
+  void Workspace::activateFocusedColumnRevealing(bool reveal) {
+    if (reveal) {
       activateFocusedColumn();
       return;
     }

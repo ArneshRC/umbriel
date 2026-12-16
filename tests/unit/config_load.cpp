@@ -1512,6 +1512,34 @@ reveal_on_click = true
   CHECK(store.config().workspaceRules[0].layout.scrolling.revealOnClick == true);
 }
 
+// On by default so focus moves and pans keep revealing and snapping to columns.
+UMBRIEL_TEST(stillStripKeysLoad) {
+  const TempConfig file;
+  ConfigStore& store = umbriel::configStore();
+  store.setRootPath(file.path(), true);
+
+  file.write("[layout.scrolling]\ncenter_focused = \"never\"\n");
+  CHECK(store.reload().success);
+  CHECK(store.config().layout.scrolling.revealOnFocusMove);
+  CHECK(store.config().layout.scrolling.snapAfterPan);
+
+  file.write(R"([layout.scrolling]
+reveal_on_focus_move = false
+snap_after_pan = false
+
+[[workspace]]
+name = "dev"
+
+[workspace.layout.scrolling]
+snap_after_pan = true
+)");
+  CHECK(store.reload().success);
+  CHECK(!store.config().layout.scrolling.revealOnFocusMove);
+  CHECK(!store.config().layout.scrolling.snapAfterPan);
+  CHECK(store.config().workspaceRules[0].layout.scrolling.snapAfterPan == true);
+  CHECK(!store.config().workspaceRules[0].layout.scrolling.revealOnFocusMove.has_value());
+}
+
 UMBRIEL_TEST(overviewShortcutConfigurationLoads) {
   const TempConfig file;
   ConfigStore& store = umbriel::configStore();

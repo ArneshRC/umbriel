@@ -349,6 +349,9 @@ namespace umbriel {
     void activateFocusedColumn();
     // activateFocusedColumn for a click or tap, which leaves the strip in place when reveal_on_click is off.
     void activateClickedColumn();
+    // activateFocusedColumn for a directional focus move, which leaves the strip in place when reveal_on_focus_move is
+    // off.
+    void activateMovedFocusColumn();
     // Re-applies the centering policy after the focused column's extent changed, instead of only fitting it.
     void reevaluateFocusedColumn();
     void revealMovedFocusedColumn(int previousColumn);
@@ -409,6 +412,8 @@ namespace umbriel {
     void resumeScrollHoverFocus() { m_scrollHoverFocusDeferred = false; }
 
   private:
+    // activateFocusedColumn, or only its focus bookkeeping when `reveal` is false.
+    void activateFocusedColumnRevealing(bool reveal);
     void transferTo(WorkspaceGroup& group);
     void syncFloatingLayer();
     bool hasMinimizeFadeAbove(const View& view) const;

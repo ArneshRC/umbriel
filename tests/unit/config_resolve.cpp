@@ -521,6 +521,22 @@ UMBRIEL_TEST(workspaceRuleOverridesRevealOnClick) {
   CHECK(!umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "other", 1).scrolling.revealOnClick);
 }
 
+UMBRIEL_TEST(workspaceRuleOverridesStillStripKeys) {
+  Config config;
+  config.layout.scrolling.revealOnFocusMove = false;
+  config.layout.scrolling.snapAfterPan = false;
+
+  WorkspaceConfig rule;
+  rule.name = "dev";
+  rule.layout.scrolling.snapAfterPan = true;
+  config.workspaceRules.push_back(std::move(rule));
+
+  const auto dev = umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "dev", 0);
+  CHECK(dev.scrolling.snapAfterPan);
+  CHECK(!dev.scrolling.revealOnFocusMove);
+  CHECK(!umbriel::resolveWorkspaceLayout(config, identity("DP-1"), "other", 1).scrolling.snapAfterPan);
+}
+
 UMBRIEL_TEST(fixedWorkspaceTargetSelectsItsUniqueOutput) {
   Config config;
 

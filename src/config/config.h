@@ -134,6 +134,8 @@ namespace umbriel {
       std::optional<CenterFocusedColumn> centerFocused;
       std::optional<bool> centerOnOverviewSelect;
       std::optional<bool> revealOnClick;
+      std::optional<bool> revealOnFocusMove;
+      std::optional<bool> snapAfterPan;
       bool operator==(const Scrolling&) const = default;
     } scrolling;
     struct Dwindle {
@@ -239,6 +241,8 @@ namespace umbriel {
       CenterFocusedColumn centerFocused = CenterFocusedColumn::Never;
       bool centerOnOverviewSelect = false;
       bool revealOnClick = true;
+      bool revealOnFocusMove = true;
+      bool snapAfterPan = true;
       // Axis-agnostic layout state is preserved when config reload changes direction.
       ScrollingDirection direction = ScrollingDirection::Horizontal;
       bool operator==(const Scrolling&) const = default;
@@ -1294,6 +1298,10 @@ namespace umbriel {
         bool centerOnOverviewSelect = false;
         // Scroll a partly visible column fully into view when a click or tap focuses it.
         bool revealOnClick = true;
+        // Scroll a partly or wholly hidden column into view when a focus move or a closing neighbour focuses it.
+        bool revealOnFocusMove = true;
+        // Settle a swipe or a layout-scroll-drag on a column's resting place and focus that column.
+        bool snapAfterPan = true;
         // Logical pixels per layout-scroll action.
         int scrollStep = 60;
         bool operator==(const Scrolling&) const = default;

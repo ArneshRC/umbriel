@@ -189,6 +189,9 @@ namespace umbriel {
       workspace->markArrange(true);
       break;
     case FocusReason::Directional:
+      workspace->activateMovedFocusColumn();
+      workspace->markArrange(true);
+      break;
     case FocusReason::MinimizeHandoff:
     case FocusReason::PointerHover:
     case FocusReason::DragDrop:

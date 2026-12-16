@@ -40,6 +40,8 @@ namespace umbriel {
     SurfaceBlurOptions popupBlurOptions() const;
 
     void focus();
+    // The seat's keyboard grab is one of this layer's popups.
+    bool ownsPopupGrab() const;
     // A grabbing xdg_popup of this layer mapped. wlroots routes the grab's keys to the seat's focused surface and
     // never moves focus itself, so an on-demand layer that does not hold the keyboard yet takes it here.
     void focusForPopupGrab();

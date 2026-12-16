@@ -4,6 +4,8 @@
 // is logged. `release-on-escape` drops the interactivity to none when Escape is released. `popup-on-click` behaves like
 // a bar opening a menu: the first left press switches the layer to on-demand and opens a grabbing xdg_popup.
 // `popup-on-release` batches the release until the pointer frame and anchors its menu at the last valid position.
+// `exclusive-after-grab` makes either popup mode take the keyboard the way Quickshell does: the popup grabs first, then
+// the layer switches to exclusive.
 // `popup-color=<ARGB>` paints that menu in a premultiplied colour, so a translucent menu can show what lies below it.
 // LAYER_CONTROL enables stdin commands: frames LABEL COUNT, color LABEL AARRGGBB, child-color LABEL AARRGGBB,
 // child-move LABEL X Y, and margins LABEL TOP RIGHT BOTTOM LEFT. Each prints done after its frame callbacks arrive.
@@ -68,6 +70,7 @@ namespace {
     bool popupMapped = false;
     bool popupOnClick = false;
     bool popupOnRelease = false;
+    bool exclusiveAfterGrab = false;
     int popupAnchorX = 0;
     int popupAnchorY = 0;
     int popupWidth = 0;
@@ -434,10 +437,12 @@ namespace {
 
   // Mirrors a bar opening a menu: the layer surface only asks for the keyboard right before its popup grabs it.
   void openPopup(State& state, uint32_t serial, int anchorX = 0, int anchorY = 0) {
-    zwlr_layer_surface_v1_set_keyboard_interactivity(
-        state.layerSurface, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND
-    );
-    wl_surface_commit(state.surface);
+    if (!state.exclusiveAfterGrab) {
+      zwlr_layer_surface_v1_set_keyboard_interactivity(
+          state.layerSurface, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND
+      );
+      wl_surface_commit(state.surface);
+    }
 
     state.popupSurface = wl_compositor_create_surface(state.compositor);
     state.popupXdgSurface = xdg_wm_base_get_xdg_surface(state.wmBase, state.popupSurface);
@@ -451,6 +456,12 @@ namespace {
     zwlr_layer_surface_v1_get_popup(state.layerSurface, state.popup);
     xdg_popup_grab(state.popup, state.seat, serial);
     wl_surface_commit(state.popupSurface);
+    if (state.exclusiveAfterGrab) {
+      zwlr_layer_surface_v1_set_keyboard_interactivity(
+          state.layerSurface, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE
+      );
+      wl_surface_commit(state.surface);
+    }
     std::println("popup-requested");
   }
 
@@ -607,7 +618,7 @@ int main(int argc, char** argv) {
         "usage: layer-client <output> <exclusive-size-or-zero-background> [bottom-layer|overlay-layer] "
         "[log-configures] [commit-on-stdin] "
         "[keyboard=none|on-demand|exclusive] [release-on-escape] [popup-on-click|popup-on-release] "
-        "[popup-color=<ARGB>] [exclusive-edge=top|bottom|left|right]"
+        "[exclusive-after-grab] [popup-color=<ARGB>] [exclusive-edge=top|bottom|left|right]"
     );
     return EXIT_FAILURE;
   }
@@ -646,6 +657,8 @@ int main(int argc, char** argv) {
       state.popupOnClick = true;
     } else if (option == "popup-on-release") {
       state.popupOnRelease = true;
+    } else if (option == "exclusive-after-grab") {
+      state.exclusiveAfterGrab = true;
     } else if (option == "exclusive-edge=top") {
       exclusiveEdge = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP;
     } else if (option == "exclusive-edge=bottom") {

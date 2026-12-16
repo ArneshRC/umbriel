@@ -350,13 +350,36 @@ namespace umbriel {
       return;
     }
 
-    // End any keyboard grab (e.g. xdg_popup) that would intercept the enter and block focus from reaching this layer
-    // surface. Pointer/touch grabs remain intact so the popup stays visually mapped.
+    // A layer that goes exclusive after its own popup grabbed (Quickshell does) must keep that grab: ending it makes
+    // wlroots dismiss the popup. Enter past the grab instead.
+    if (ownsPopupGrab()) {
+      m_server->keyboards().notifyEnter(surface, Keyboards::Grab::Bypass);
+      m_server->refreshOutputPolicies();
+      return;
+    }
+
+    // End any keyboard grab (e.g. another client's xdg_popup) that would intercept the enter and block focus from
+    // reaching this layer surface. Pointer/touch grabs remain intact so the popup stays visually mapped.
     wlr_seat_keyboard_end_grab(seat);
 
     // Give the layer seat keyboard focus so clients (e.g. Noctalia) receive Escape.
     m_server->keyboards().notifyEnter(surface);
     m_server->refreshOutputPolicies();
+  }
+
+  bool LayerSurface::ownsPopupGrab() const {
+    wlr_seat* seat = m_server->seat()->wlr();
+    if (!wlr_seat_keyboard_has_grab(seat)) {
+      return false;
+    }
+    // A nested popup may only grab while its parent holds the grab, so checking the layer's direct popups suffices.
+    wlr_xdg_popup* popup = nullptr;
+    wl_list_for_each(popup, &m_layerSurface->popups, link) {
+      if (popup->seat == seat) {
+        return true;
+      }
+    }
+    return false;
   }
 
   void LayerSurface::focusForPopupGrab() {
